@@ -11,7 +11,7 @@ import {
 import {
   searchMedicalInfo,
   SearchMedicalInfoSchema,
-  type SearchResult
+  type SearchResponse
 } from './tools/search.js';
 import {
   fetchMedicalArticle,
@@ -219,7 +219,7 @@ class DoctorClaudeServer {
       try {
         if (name === 'search_medical_info') {
           const validatedArgs = SearchMedicalInfoSchema.parse(args);
-          const results: SearchResult[] = await searchMedicalInfo(validatedArgs);
+          const { results, failures }: SearchResponse = await searchMedicalInfo(validatedArgs);
 
           return {
             content: [
@@ -227,6 +227,10 @@ class DoctorClaudeServer {
                 type: 'text',
                 text: JSON.stringify(results, null, 2),
               },
+              ...failures.map((failure) => ({
+                type: 'text' as const,
+                text: `Warning: results are incomplete because one source could not be searched. ${failure}`,
+              })),
             ],
           };
         } else if (name === 'fetch_medical_article') {

@@ -1,4 +1,4 @@
-import * as cheerio from 'cheerio';
+import { loadPage } from './page.js';
 
 export interface StatPearlsSearchResult {
   title: string;
@@ -27,9 +27,7 @@ export async function searchStatPearls(query: string): Promise<StatPearlsSearchR
   // Search directly within the StatPearls book
   const searchUrl = `https://www.ncbi.nlm.nih.gov/books/NBK430685/?term=${encodeURIComponent(query)}`;
 
-  const response = await fetch(searchUrl);
-  const html = await response.text();
-  const $ = cheerio.load(html);
+  const $ = await loadPage(searchUrl, 'StatPearls');
 
   const results: StatPearlsSearchResult[] = [];
 
@@ -65,9 +63,7 @@ export async function searchStatPearls(query: string): Promise<StatPearlsSearchR
  * Fetch and parse a StatPearls article from NCBI
  */
 export async function fetchStatPearlsArticle(url: string): Promise<StatPearlsArticle> {
-  const response = await fetch(url);
-  const html = await response.text();
-  const $ = cheerio.load(html);
+  const $ = await loadPage(url, 'StatPearls');
 
   // Get title
   const title = $('h1.heading-title, .article-title').first().text().trim() ||
