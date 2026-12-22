@@ -40,62 +40,86 @@ async function ensureProfileDir(): Promise<void> {
   }
 }
 
-async function findLocalProfile(): Promise<string | null> {
-  for (const filename of LOCAL_PROFILE_FILES) {
-    const localPath = path.join(process.cwd(), filename);
+// Everywhere a profile can live, in the order they are looked up.
+function getProfilePaths(): string[] {
+  return [
+    ...LOCAL_PROFILE_FILES.map((filename) => path.join(process.cwd(), filename)),
+    PROFILE_FILE,
+  ];
+}
+
+// The profile in use. Loading and saving both ask here, so they always mean the same file.
+async function findActiveProfile(): Promise<string> {
+  for (const profilePath of getProfilePaths()) {
     try {
-      await fs.access(localPath);
-      console.error(`[Profile] Found local profile at: ${localPath}`);
-      return localPath;
+      await fs.access(profilePath);
+      console.error(`[Profile] Using profile at: ${profilePath}`);
+      return profilePath;
     } catch {
       continue;
     }
   }
-  return null;
+  return PROFILE_FILE;
 }
 
-export async function saveProfile(profile: PatientProfile): Promise<void> {
-  await ensureProfileDir();
-
-  const validated = PatientProfileSchema.parse(profile);
-
-  try {
-    await fs.writeFile(PROFILE_FILE, JSON.stringify(validated, null, 2), 'utf-8');
-    console.error('[Profile] Profile saved successfully');
-  } catch (error) {
-    console.error('[Profile] Error saving profile:', error);
-    throw new Error('Failed to save profile');
-  }
-}
-
-export async function loadProfile(): Promise<PatientProfile | null> {
-  const localProfile = await findLocalProfile();
-  const profilePath = localProfile || PROFILE_FILE;
-
+async function readProfile(profilePath: string): Promise<PatientProfile | null> {
   try {
     const data = await fs.readFile(profilePath, 'utf-8');
     const parsed = JSON.parse(data);
-    return PatientProfileSchema.parse(parsed);
+    // passthrough keeps fields we don't use, so saving never drops them from a hand-written file.
+    return PatientProfileSchema.passthrough().parse(parsed);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
       return null;
     }
     console.error('[Profile] Error loading profile:', error);
-    throw new Error('Failed to load profile');
+    throw new Error(`Failed to load profile from ${profilePath}`);
   }
 }
 
-export async function clearProfile(): Promise<void> {
-  try {
-    await fs.unlink(PROFILE_FILE);
-    console.error('[Profile] Profile cleared successfully');
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return;
-    }
-    console.error('[Profile] Error clearing profile:', error);
-    throw new Error('Failed to clear profile');
+/** Updates the given fields of the profile in use and returns the path it was saved to. */
+export async function saveProfile(profile: PatientProfile): Promise<string> {
+  const validated = PatientProfileSchema.parse(profile);
+  const profilePath = await findActiveProfile();
+  const existing = await readProfile(profilePath);
+
+  if (profilePath === PROFILE_FILE) {
+    await ensureProfileDir();
   }
+
+  try {
+    await fs.writeFile(profilePath, JSON.stringify({ ...existing, ...validated }, null, 2), 'utf-8');
+    console.error(`[Profile] Profile saved to: ${profilePath}`);
+    return profilePath;
+  } catch (error) {
+    console.error('[Profile] Error saving profile:', error);
+    throw new Error(`Failed to save profile to ${profilePath}`);
+  }
+}
+
+export async function loadProfile(): Promise<PatientProfile | null> {
+  return readProfile(await findActiveProfile());
+}
+
+/** Deletes every profile that could be loaded and returns the paths that were removed. */
+export async function clearProfile(): Promise<string[]> {
+  const cleared: string[] = [];
+
+  for (const profilePath of getProfilePaths()) {
+    try {
+      await fs.unlink(profilePath);
+      console.error(`[Profile] Profile cleared: ${profilePath}`);
+      cleared.push(profilePath);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        continue;
+      }
+      console.error('[Profile] Error clearing profile:', error);
+      throw new Error(`Failed to clear profile at ${profilePath}`);
+    }
+  }
+
+  return cleared;
 }
 
 export function formatProfileForPrompt(profile: PatientProfile | null): string {

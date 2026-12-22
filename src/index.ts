@@ -111,7 +111,8 @@ class DoctorClaudeServer {
           description:
             'Save patient profile information (age, weight, height, chronic conditions, medications, allergies, etc.). ' +
             'This information is stored locally and will be used to provide more personalized medical information during consultations. ' +
-            'All fields are optional - you can provide as much or as little information as you want.',
+            'All fields are optional - you can provide as much or as little information as you want. ' +
+            'Fields you leave out keep their saved values; pass an empty list to clear a list.',
           inputSchema: {
             type: 'object',
             properties: {
@@ -180,7 +181,7 @@ class DoctorClaudeServer {
         {
           name: 'delete_patient_profile',
           description:
-            'Delete the saved patient profile information.',
+            'Delete the saved patient profile information, including a patient-profile.json or .doctor-claude-profile.json file in the working directory.',
           inputSchema: {
             type: 'object',
             properties: {},

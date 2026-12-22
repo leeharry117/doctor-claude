@@ -65,6 +65,8 @@ Create a `patient-profile.json` file in your working directory to provide person
 
 All fields are optional. Copy `patient-profile.example.json` to `patient-profile.json` and customize it.
 
+You can also ask Claude to update or delete your profile. Updates go into `patient-profile.json` if you have one, and into `~/.doctor-claude/profile.json` otherwise. Deleting removes both.
+
 **Privacy:** Your profile has the same privacy level as sending it in a claude chat. I, the developer, have 0 access to any profiles, as they are stored locally on your machine.
 
 ## Prompts

@@ -12,8 +12,8 @@ export const SetPatientProfileSchema = PatientProfileSchema;
 export type SetPatientProfileArgs = z.infer<typeof SetPatientProfileSchema>;
 
 export async function setPatientProfile(args: SetPatientProfileArgs): Promise<string> {
-  await saveProfile(args);
-  return 'Patient profile saved successfully';
+  const profilePath = await saveProfile(args);
+  return `Patient profile saved to ${profilePath}`;
 }
 
 export async function getPatientProfile(): Promise<PatientProfile | null> {
@@ -21,6 +21,8 @@ export async function getPatientProfile(): Promise<PatientProfile | null> {
 }
 
 export async function deletePatientProfile(): Promise<string> {
-  await clearProfile();
-  return 'Patient profile cleared successfully';
+  const cleared = await clearProfile();
+  return cleared.length > 0
+    ? `Patient profile deleted: ${cleared.join(', ')}`
+    : 'No patient profile found';
 }
