@@ -1,4 +1,4 @@
-import * as cheerio from 'cheerio';
+import { loadPage } from './page.js';
 
 export interface MedlinePlusSearchResult {
   title: string;
@@ -22,9 +22,7 @@ export interface MedlinePlusArticle {
 export async function searchMedlinePlus(query: string): Promise<MedlinePlusSearchResult[]> {
   const searchUrl = `https://vsearch.nlm.nih.gov/vivisimo/cgi-bin/query-meta?v%3Aproject=medlineplus&v%3Asources=medlineplus-bundle&query=${encodeURIComponent(query)}`;
 
-  const response = await fetch(searchUrl);
-  const html = await response.text();
-  const $ = cheerio.load(html);
+  const $ = await loadPage(searchUrl, 'MedlinePlus');
 
   const results: MedlinePlusSearchResult[] = [];
 
@@ -78,9 +76,7 @@ export async function searchMedlinePlus(query: string): Promise<MedlinePlusSearc
  * Fetch and parse a MedlinePlus article
  */
 export async function fetchMedlinePlusArticle(url: string): Promise<MedlinePlusArticle> {
-  const response = await fetch(url);
-  const html = await response.text();
-  const $ = cheerio.load(html);
+  const $ = await loadPage(url, 'MedlinePlus');
 
   // Get title
   const title = $('h1').first().text().trim() || $('title').text().trim();

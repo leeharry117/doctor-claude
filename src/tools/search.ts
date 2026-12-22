@@ -23,6 +23,12 @@ export interface SearchResult {
   };
 }
 
+export interface SearchResponse {
+  results: SearchResult[];
+  /** Why a source could not be searched, one message per failed source */
+  failures: string[];
+}
+
 function simplifyQuery(query: string): string[] {
   const terms = query.toLowerCase().split(/\s+/).filter(t => t.length > 3);
 
@@ -46,14 +52,15 @@ function simplifyQuery(query: string): string[] {
   return fallbacks;
 }
 
-export async function searchMedicalInfo(args: SearchMedicalInfoArgs): Promise<SearchResult[]> {
+export async function searchMedicalInfo(args: SearchMedicalInfoArgs): Promise<SearchResponse> {
   const { query, source } = args;
   let results: SearchResult[] = [];
+  const failures: string[] = [];
 
   console.error(`[DEBUG] searchMedicalInfo called with query: "${query}", source: "${source}"`);
 
-  try {
-    if (source === 'medlineplus' || source === 'both') {
+  if (source === 'medlineplus' || source === 'both') {
+    try {
       console.error('[DEBUG] Searching MedlinePlus...');
       let medlinePlusResults = await searchMedlinePlus(query);
       console.error(`[DEBUG] MedlinePlus returned ${medlinePlusResults.length} results`);
@@ -79,9 +86,14 @@ export async function searchMedicalInfo(args: SearchMedicalInfoArgs): Promise<Se
           type: r.type
         }
       })));
+    } catch (error) {
+      console.error('[DEBUG] MedlinePlus search failed:', error);
+      failures.push(error instanceof Error ? error.message : String(error));
     }
+  }
 
-    if (source === 'statpearls' || source === 'both') {
+  if (source === 'statpearls' || source === 'both') {
+    try {
       console.error('[DEBUG] Searching StatPearls...');
       let statPearlsResults = await searchStatPearls(query);
       console.error(`[DEBUG] StatPearls returned ${statPearlsResults.length} results`);
@@ -108,12 +120,17 @@ export async function searchMedicalInfo(args: SearchMedicalInfoArgs): Promise<Se
           updated: r.updated
         }
       })));
+    } catch (error) {
+      console.error('[DEBUG] StatPearls search failed:', error);
+      failures.push(error instanceof Error ? error.message : String(error));
     }
-
-    console.error(`[DEBUG] Total results: ${results.length}`);
-    return results;
-  } catch (error) {
-    console.error(`[DEBUG] Error in searchMedicalInfo:`, error);
-    throw new Error(`Search failed: ${error instanceof Error ? error.message : String(error)}`);
   }
+
+  // Every requested source failed
+  if (failures.length === (source === 'both' ? 2 : 1)) {
+    throw new Error(`Search failed: ${failures.join('; ')}`);
+  }
+
+  console.error(`[DEBUG] Total results: ${results.length}`);
+  return { results, failures };
 }
