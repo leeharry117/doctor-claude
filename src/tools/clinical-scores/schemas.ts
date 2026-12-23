@@ -180,7 +180,7 @@ export const HASBLEDInputSchema = z.object({
   hypertension: z.boolean().describe('Hypertension (uncontrolled, systolic BP >160 mmHg)'),
   abnormalRenalFunction: z.boolean().describe('Abnormal renal function: dialysis, transplant, or serum creatinine >2.26 mg/dL (>200 μmol/L)'),
   abnormalLiverFunction: z.boolean().describe('Abnormal liver function: cirrhosis, bilirubin >2x normal, AST/ALT/alkaline phosphatase >3x normal'),
-  stroke: z.boolean().describe('History of stroke or TIA'),
+  stroke: z.boolean().describe('History of stroke, ischemic or hemorrhagic (a TIA alone does not count)'),
   bleedingHistory: z.boolean().describe('Prior major bleeding or predisposition to bleeding (e.g., bleeding diathesis, anemia)'),
   labileINR: z.boolean().describe('Labile INR (if on warfarin): unstable/high INRs, time in therapeutic range <60%'),
   age: z.number().describe('Patient age in years'),
