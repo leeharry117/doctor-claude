@@ -3,48 +3,54 @@ import { GRACEInputSchema } from '../schemas.js';
 import type { ScoreResult } from '../types.js';
 import { getRiskGuidance } from '../utils.js';
 
+// In-hospital mortality nomogram, total 1-372: Granger CB et al., Arch Intern Med 2003;163(19):2345-2353.
+// Other published GRACE tables use different points or predict 6-month death, so don't mix rows between them.
 const AGE_POINTS = [
-  { max: 39, points: 0 },
-  { max: 49, points: 18 },
-  { max: 59, points: 36 },
-  { max: 69, points: 55 },
-  { max: 79, points: 73 },
-  { max: 200, points: 91 },
+  { below: 30, points: 0 },
+  { below: 40, points: 8 },
+  { below: 50, points: 25 },
+  { below: 60, points: 41 },
+  { below: 70, points: 58 },
+  { below: 80, points: 75 },
+  { below: 90, points: 91 },
+  { below: Infinity, points: 100 },
 ];
 
 const HEART_RATE_POINTS = [
-  { max: 69, points: 0 },
-  { max: 89, points: 7 },
-  { max: 109, points: 13 },
-  { max: 149, points: 23 },
-  { max: 199, points: 36 },
-  { max: 500, points: 46 },
+  { below: 50, points: 0 },
+  { below: 70, points: 3 },
+  { below: 90, points: 9 },
+  { below: 110, points: 15 },
+  { below: 150, points: 24 },
+  { below: 200, points: 38 },
+  { below: Infinity, points: 46 },
 ];
 
 const SYSTOLIC_BP_POINTS = [
-  { max: 99, points: 43 },
-  { max: 119, points: 34 },
-  { max: 139, points: 24 },
-  { max: 159, points: 15 },
-  { max: 199, points: 7 },
-  { max: 500, points: 0 },
+  { below: 80, points: 58 },
+  { below: 100, points: 53 },
+  { below: 120, points: 43 },
+  { below: 140, points: 34 },
+  { below: 160, points: 24 },
+  { below: 200, points: 10 },
+  { below: Infinity, points: 0 },
 ];
 
 const CREATININE_POINTS = [
-  { max: 0.39, points: 2 },
-  { max: 0.79, points: 5 },
-  { max: 1.19, points: 8 },
-  { max: 1.59, points: 11 },
-  { max: 1.99, points: 14 },
-  { max: 3.99, points: 23 },
-  { max: 100, points: 31 },
+  { below: 0.4, points: 1 },
+  { below: 0.8, points: 4 },
+  { below: 1.2, points: 7 },
+  { below: 1.6, points: 10 },
+  { below: 2, points: 13 },
+  { below: 4, points: 21 },
+  { below: Infinity, points: 28 },
 ];
 
-const KILLIP_CLASS_POINTS = [0, 21, 43, 64];
+const KILLIP_CLASS_POINTS = [0, 20, 39, 59];
 
-function getPointsFromRange(value: number, ranges: { max: number; points: number }[]): number {
+function getPointsFromRange(value: number, ranges: { below: number; points: number }[]): number {
   for (const range of ranges) {
-    if (value <= range.max) {
+    if (value < range.below) {
       return range.points;
     }
   }
@@ -76,18 +82,18 @@ export function calculateGRACE(inputs: z.infer<typeof GRACEInputSchema>): ScoreR
   details.push(`Killip class ${inputs.killipClass}: +${killipPoints}`);
 
   if (inputs.cardiacArrest) {
-    score += 43;
-    details.push('Cardiac arrest at admission: +43');
+    score += 39;
+    details.push('Cardiac arrest at admission: +39');
   }
 
   if (inputs.stDeviation) {
-    score += 30;
-    details.push('ST-segment deviation: +30');
+    score += 28;
+    details.push('ST-segment deviation: +28');
   }
 
   if (inputs.elevatedCardiacMarkers) {
-    score += 15;
-    details.push('Elevated cardiac biomarkers: +15');
+    score += 14;
+    details.push('Elevated cardiac biomarkers: +14');
   }
 
   const { riskCategory, interpretation, recommendation } = getRiskGuidance('grace', score);
